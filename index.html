@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NHL smlouvy: hrubé vs. čisté</title>
+<meta name="claude:search" content="Interaktivní srovnání platů hráčů NHL v hrubém a v čistém po zdanění podle státu nebo provincie týmu. Seznam přes 200 smluv s filtry podle týmu a typu daní, porovnání vybraných hráčů, tabulka čistého platového stropu všech 32 týmů, kalkulačka čisté mzdy a srovnání s nezávislým výpočtem. Tmavá stránka s pruhovými grafy, jde o kalkulačku čisté mzdy hokejistů a jock tax.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0C1116;
+    --panel:#131A22;
+    --panel2:#161F29;
+    --line:#232C37;
+    --text:#EDF1F5;
+    --text2:#8D98A6;
+    --text3:#5E6B7A;
+    --net:#E7B550;
+    --gross:#4A79A0;
+    --tax:#7A3547;
+    --tax-bright:#B33951;
+    --good:#6FBF8B;
+    --duty:#5FC9C0;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',system-ui,sans-serif;
+    font-variant-numeric:tabular-nums;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:48px 24px 80px;}
+  h1,h2,.num{font-family:'Oswald',system-ui,sans-serif;}
+  .eyebrow{color:var(--text2);font-size:14px;margin:0 0 10px;}
+  h1{
+    font-size:clamp(30px,5vw,44px);
+    font-weight:600;
+    letter-spacing:.2px;
+    margin:0 0 14px;
+    max-width:18ch;
+  }
+  .lede{color:var(--text2);font-size:16px;max-width:64ch;margin:0 0 40px;}
+  .lede b{color:var(--text);font-weight:600;}
+
+  /* HERO PAIRS */
+  .hero{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:52px;}
+  @media (max-width:820px){.hero{grid-template-columns:1fr;}}
+  .pair-card{
+    background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:20px 18px;
+  }
+  .pair-row{display:flex;justify-content:space-between;align-items:baseline;padding:7px 0;}
+  .pair-row + .pair-row{border-top:1px solid var(--line);}
+  .pair-name{font-size:14px;color:var(--text);}
+  .pair-name span{display:block;font-size:12px;color:var(--text3);margin-top:1px;}
+  .pair-net{font-family:'Oswald';font-size:19px;font-weight:600;color:var(--net);}
+  .pair-gross{font-size:12px;color:var(--text2);text-align:right;}
+  .pair-delta{
+    margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);
+    font-size:13px;color:var(--good);
+  }
+
+  /* CONTROLS */
+  .controls{
+    display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+    margin-bottom:16px;padding-bottom:20px;border-bottom:1px solid var(--line);
+  }
+  .ctrl-label{font-size:12px;color:var(--text3);margin-right:2px;}
+  button.chip{
+    background:var(--panel);border:1px solid var(--line);color:var(--text2);
+    font-family:'Inter';font-size:13px;padding:7px 13px;border-radius:20px;
+    cursor:pointer;transition:.15s;
+  }
+  button.chip:hover{border-color:var(--text3);color:var(--text);}
+  button.chip.active{background:var(--net);border-color:var(--net);color:#1a1305;font-weight:600;}
+  .sep{width:1px;height:20px;background:var(--line);margin:0 4px;}
+  select.team-select{
+    background:var(--panel);border:1px solid var(--line);color:var(--text);
+    font-family:'Inter';font-size:13px;padding:7px 12px;border-radius:20px;
+    cursor:pointer;max-width:200px;
+  }
+  .jur-legend{
+    font-size:12px;color:var(--text3);margin:0 0 22px;line-height:1.7;
+  }
+  .jur-legend b{color:var(--text2);font-weight:600;}
+
+  /* RATE MODE TOGGLE */
+  .ratemode-sec{
+    display:flex;flex-wrap:wrap;align-items:center;gap:10px;
+    margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid var(--line);
+  }
+  .ratemode-note{
+    flex-basis:100%;font-size:12px;color:var(--text3);line-height:1.6;margin-top:2px;
+  }
+
+  /* EXPLAINER */
+  .explain{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px 24px;margin:54px 0 28px;}
+  .explain h2{font-size:17px;margin:0 0 10px;}
+  .explain ol{margin:0;padding-left:20px;color:var(--text2);font-size:14px;line-height:1.65;}
+  .explain li{margin-bottom:6px;}
+  .explain li b{color:var(--text);}
+  .explain-sum{font-size:14px;color:var(--text);margin:14px 0 0;line-height:1.6;max-width:72ch;}
+  .explain-sum b{color:var(--duty);}
+  td.pos{color:var(--good);} td.neg{color:var(--tax-bright);}
+
+  /* CALCULATOR */
+  .calc-sec{
+    background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--line);border-radius:12px;
+    padding:22px 22px 20px;margin-bottom:44px;
+  }
+  .calc-sec h2{font-size:17px;margin:0 0 4px;}
+  .calc-sec .sub{color:var(--text2);font-size:13px;margin:0 0 18px;max-width:60ch;}
+  .calc-box{display:flex;flex-wrap:wrap;gap:10px;}
+  .calc-box select.team-select{flex:1 1 220px;max-width:280px;padding:10px 12px;}
+  .calc-input{
+    flex:1 1 160px;max-width:200px;
+    background:var(--panel);border:1px solid var(--line);color:var(--text);
+    font-family:'Oswald';font-size:15px;padding:9px 12px;border-radius:20px;
+  }
+  .calc-input:focus, .calc-box select:focus{outline:1px solid var(--net);}
+  .calc-result{margin-top:16px;}
+  .calc-out{display:flex;gap:28px;flex-wrap:wrap;}
+  .calc-out-item .v{font-family:'Oswald';font-size:26px;font-weight:600;}
+  .calc-out-item .l{font-size:11px;color:var(--text3);margin-top:2px;}
+  .calc-hint{font-size:12px;color:var(--text3);margin-top:10px;}
+
+  /* COMPARE TRAY */
+  .compare-tray{
+    display:none;background:var(--panel2);border:1px solid var(--net);border-radius:10px;
+    padding:16px 18px;margin-bottom:22px;
+  }
+  .compare-tray.show{display:block;}
+  .compare-tray-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+  .compare-tray-head h3{font-family:'Oswald';font-size:15px;font-weight:500;margin:0;color:var(--net);}
+  .compare-clear{background:none;border:none;color:var(--text3);font-size:12px;cursor:pointer;text-decoration:underline;}
+  .compare-clear:hover{color:var(--text);}
+  .compare-rows{display:grid;gap:8px;}
+  .compare-row{
+    display:grid;grid-template-columns:1fr auto auto auto auto auto;gap:12px;align-items:center;
+    font-size:13px;padding:6px 0;border-bottom:1px solid var(--line);
+  }
+  .compare-row:last-child{border-bottom:none;}
+  @media (max-width:680px){.compare-row{grid-template-columns:1fr;text-align:left;gap:2px;}}
+  .compare-row .cr-name{font-weight:500;}
+  .compare-row .cr-team{color:var(--text3);font-size:11.5px;}
+  .compare-row .cr-val{text-align:right;font-family:'Oswald';}
+  .compare-row .cr-net{color:var(--net);}
+  .compare-row .cr-duty{color:var(--duty);}
+  .compare-row .cr-x{
+    background:none;border:none;color:var(--text3);cursor:pointer;font-size:16px;line-height:1;
+    padding:0 4px;
+  }
+  .compare-row .cr-x:hover{color:var(--tax-bright);}
+  .compare-delta{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);font-size:13px;color:var(--good);line-height:1.7;}
+
+  /* LEGEND */
+  .legend{display:flex;gap:18px;font-size:12px;color:var(--text2);margin-bottom:18px;}
+  .legend span{display:inline-flex;align-items:center;gap:6px;}
+  .sw{width:10px;height:10px;border-radius:2px;display:inline-block;}
+
+  /* LIST */
+  .row{
+    display:grid;
+    grid-template-columns:22px 170px 1fr 260px;
+    gap:14px;align-items:center;
+    padding:13px 0;border-bottom:1px solid var(--line);
+  }
+  @media (max-width:820px){
+    .row{grid-template-columns:22px 1fr;gap:6px;padding:16px 0;}
+    .row .barwrap{grid-column:1/-1;order:3;}
+    .row .figs{grid-column:1/-1;order:4;justify-content:space-between;}
+  }
+  .row input[type=checkbox]{width:16px;height:16px;accent-color:var(--net);cursor:pointer;}
+  .who .name{font-size:14.5px;font-weight:500;}
+  .who .team{font-size:12px;color:var(--text3);}
+  .jur{
+    display:inline-block;font-size:10.5px;color:var(--text2);
+    border:1px solid var(--line);border-radius:4px;padding:1px 5px;margin-left:6px;
+  }
+  .barwrap{height:22px;background:var(--panel);border-radius:4px;overflow:hidden;position:relative;}
+  .bar{height:100%;display:flex;}
+  .seg-net{background:var(--net);}
+  .seg-tax{background:var(--tax);}
+  .figs{display:flex;flex-wrap:wrap;gap:10px 14px;justify-content:flex-end;text-align:right;}
+  .figs .f{min-width:52px;}
+  .figs .f .v{font-family:'Oswald';font-size:14px;font-weight:500;}
+  .figs .f .l{font-size:9.5px;color:var(--text3);white-space:nowrap;}
+  .figs .eff{color:var(--tax-bright);}
+  .count-note{font-size:12px;color:var(--text3);margin:14px 0 0;}
+
+  /* PAIRS SECTION */
+  .pairs{margin-top:54px;}
+  h2{font-size:22px;font-weight:600;margin:0 0 4px;}
+  .pairs .sub{color:var(--text2);font-size:14px;margin:0 0 22px;}
+  .plist{display:grid;gap:10px;}
+  .prow{
+    background:var(--panel);border:1px solid var(--line);border-radius:8px;
+    padding:14px 16px;display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;
+    font-size:13.5px;
+  }
+  @media (max-width:600px){.prow{grid-template-columns:1fr;text-align:left;}}
+  .prow .side{color:var(--text2);}
+  .prow .side b{color:var(--text);}
+  .prow .mid{text-align:center;font-size:12px;color:var(--good);white-space:nowrap;}
+
+  /* TEAMS TABLE */
+  .teams-sec{margin-top:54px;}
+  .teams-sec .sub{color:var(--text2);font-size:14px;margin:0 0 18px;max-width:68ch;}
+  .teams-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px;}
+  .tt-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;}
+  table.tt{width:100%;border-collapse:collapse;font-size:13px;min-width:820px;}
+  table.tt th{
+    text-align:right;font-weight:500;color:var(--text3);font-size:10.5px;
+    padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;
+  }
+  table.tt th:first-child, table.tt td:first-child{text-align:left;}
+  table.tt th:nth-child(2), table.tt td:nth-child(2){text-align:left;}
+  table.tt td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;}
+  table.tt tbody tr:last-child td{border-bottom:none;}
+  table.tt tbody tr:hover{background:var(--panel2);}
+  table.tt td.net-val{color:var(--net);font-family:'Oswald';font-weight:500;}
+  .footnote{color:var(--text3);font-size:12px;margin-top:12px;max-width:68ch;}
+
+  /* METHOD */
+  details{
+    margin-top:54px;background:var(--panel);border:1px solid var(--line);
+    border-radius:10px;padding:18px 20px;
+  }
+  summary{cursor:pointer;font-size:14px;color:var(--text2);}
+  summary:hover{color:var(--text);}
+  .method-body{margin-top:14px;font-size:13.5px;color:var(--text2);}
+  .method-body p{margin:0 0 10px;}
+  .method-body code{background:var(--panel2);padding:1px 5px;border-radius:3px;font-size:12px;}
+
+  footer{margin-top:34px;font-size:12px;color:var(--text3);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="eyebrow">NHL, sezóna 2026–27 a nadcházející smlouvy</p>
+  <h1>Kolik jim reálně zůstane</h1>
+  <p class="lede">215 smluv od $6M AAV výš, kompletně za všech 32 týmů, přepočtených na <b>odhadovaný čistý příjem</b>. Výchozí je <b>realistický model</b>, který počítá i s daněmi za venkovní zápasy a sedí s nezávislým výpočtem Sound of Hockey. Filtruj podle týmu nebo typu jurisdikce, zaškrtni si pár hráčů a porovnej je vedle sebe.</p>
+
+  <div class="hero" id="hero"></div>
+
+  <div class="ratemode-sec">
+    <span class="ctrl-label">daňový model</span>
+    <button class="chip ratemode active" data-ratemode="dutyday">realistický</button>
+    <button class="chip ratemode" data-ratemode="home">jednoduchý</button>
+    <span class="ratemode-note"><b>Realistický</b> = podle dní strávených v jednotlivých státech, se zápočtem daní a městskými daněmi (viz vysvětlení níž). <b>Jednoduchý</b> = jako by celý plat zdanil jen stát nebo provincie, kde tým hraje. Přepínač mění řazení, páry i tabulku týmů; v seznamu hráčů a v porovnání vidíš vždy obě čísla.</span>
+  </div>
+
+    <div class="legend">
+    <span><i class="sw" style="background:var(--duty)"></i> čisté · realistický model</span>
+    <span><i class="sw" style="background:var(--net)"></i> čisté · jednoduchý model</span>
+    <span><i class="sw" style="background:var(--tax)"></i> odvedeno na daních (v pruhu)</span>
+  </div>
+
+  <div class="controls">
+    <span class="ctrl-label">řadit podle</span>
+    <button class="chip sort active" data-sort="net">čistý příjem</button>
+    <button class="chip sort" data-sort="aav">hrubé AAV</button>
+    <button class="chip sort" data-sort="eff">efektivní sazba</button>
+    <div class="sep"></div>
+    <span class="ctrl-label">jurisdikce</span>
+    <button class="chip filter active" data-filter="all">vše</button>
+    <button class="chip filter" data-filter="zero">bez daně z příjmu</button>
+    <button class="chip filter" data-filter="flat">flat tax</button>
+    <button class="chip filter" data-filter="prog">progresivní USA</button>
+    <button class="chip filter" data-filter="ca">Kanada</button>
+    <div class="sep"></div>
+    <span class="ctrl-label">tým</span>
+    <select class="team-select" id="teamSelect"><option value="all">všechny týmy</option></select>
+  </div>
+  <p class="jur-legend">
+    <b>bez daně z příjmu</b> — FL, TX, TN, NV, WA (0 %) ·
+    <b>flat tax</b> — CO, IL, PA, UT, MI, NC, OH, MO (zhruba jedna pevná sazba 2,75–5 %) ·
+    <b>progresivní USA</b> — CA, MN, NJ, NY, MA, DC (sazba stoupá s příjmem, u hokejových platů se počítá ta nejvyšší) ·
+    <b>Kanada</b> — AB, ON, MB, BC, QC (federální + provinční daň dohromady, viz metodika níž)
+  </p>
+
+  <div class="compare-tray" id="compareTray">
+    <div class="compare-tray-head">
+      <h3>Porovnání</h3>
+      <button class="compare-clear" id="compareClear">vymazat vše</button>
+    </div>
+    <div class="compare-rows" id="compareRows"></div>
+    <div class="compare-delta" id="compareDelta"></div>
+  </div>
+
+  <div id="list"></div>
+  <p class="count-note" id="countNote"></p>
+
+  <div class="pairs">
+    <h2>Nápadné páry</h2>
+    <p class="sub">Automaticky dopočteno z celé tabulky: dvojice, kde je rozdíl v AAV aspoň 1,5 mil. USD, ale rozdíl v čistém pod 400 tis. USD.</p>
+    <div class="plist" id="pairsList"></div>
+  </div>
+
+  <div class="pairs">
+    <h2>Stejný plat, jiné peníze v kapse</h2>
+    <p class="sub">Opačný pohled: dvojice se skoro identickým AAV (rozdíl pod 300 tis.), kde čistý příjem vyjde přesto výrazně jinak (rozdíl přes 700 tis.) — čistě kvůli tomu, kde hrají.</p>
+    <div class="plist" id="reversePairsList"></div>
+  </div>
+
+  <div class="teams-sec">
+    <h2>Kolik z celého stropu zůstane čistého</h2>
+    <p class="sub">Pro každý tým: kdyby celý jeho stropový budget ($104M pro 26-27 / $113,5M pro 27-28) šel na mzdy zdaněné podle jeho jurisdikce, kolik by z toho reálně zůstalo čistého. Poslední dva sloupce ukazují opak — jak velký nominální strop by daný tým potřeboval, aby v čistém dohnal nejvýhodnější jurisdikci (bezdaňové státy) při stejném reálném stropu.</p>
+    <div class="teams-controls">
+      <span class="ctrl-label">řadit podle</span>
+      <button class="chip tsort active" data-tsort="pct">nejvíc čistého (%)</button>
+      <button class="chip tsort" data-tsort="az">abecedně</button>
+    </div>
+    <div class="tt-wrap">
+      <table class="tt">
+        <thead><tr>
+          <th>Tým</th><th>Jur.</th><th>Čistě z $104M (26-27)</th><th>Čistě z $113,5M (27-28)</th><th>% zůstane čistého</th><th>Potřebný strop 26-27*</th><th>Potřebný strop 27-28*</th>
+        </tr></thead>
+        <tbody id="teamsBody"></tbody>
+      </table>
+    </div>
+    <p class="footnote">Sloupce "čisté z $104M", "čisté z $113,5M" a "% zůstane čistého" spolu vždy rostou a klesají stejně — je to jedna a ta samá informace ve třech vyjádřeních (dolary teď, dolary příští rok, procento). Proto má řazení jen dvě varianty: podle hodnoty, nebo abecedně podle týmu.</p>
+    <p class="footnote">*"Potřebný strop" = jaký nominální cap by tým ve své jurisdikci musel mít, aby jeho čistý příjem dorovnal nejlepší jurisdikci (bezdaňové státy) při skutečném stropu dané sezóny. U týmů, co už tou nejlepší jurisdikcí jsou, se rovná skutečnému stropu.</p>
+  </div>
+
+  <div class="teams-sec">
+    <h2>Kontrola: srovnání se Sound of Hockey</h2>
+    <p class="sub">Sound of Hockey (srpen 2026) spočítal daně hokejisty s platem 10 mil. USD pro všech 32 týmů, stejnou metodou přes pracovní dny. Do svého výsledku nepočítají americké odvody na Medicare a sociální pojištění (asi 2,45 % platu), proto tady porovnáváme náš realistický model bez nich.</p>
+    <p class="explain-sum" id="sohSummary"></p>
+    <div class="tt-wrap">
+      <table class="tt">
+        <thead><tr><th>Tým</th><th>Jur.</th><th>Náš odhad (bez odvodů)</th><th>Sound of Hockey</th><th>Rozdíl</th></tr></thead>
+        <tbody id="sohBody"></tbody>
+      </table>
+    </div>
+    <p class="footnote">Efektivní daň = všechny daně z příjmu dohromady jako % z platu 10 mil. USD. Rozdíly do zhruba 1 bodu vznikají z drobností: přesné rozdělení venkovních zápasů daného týmu, zda se započítá kalifornské pojištění SDI, nebo jak bydlí hráči Rangers. Náš realistický model navíc v ostatních částech stránky odvody na Medicare a sociální pojištění započítává.</p>
+  </div>
+
+  <div class="explain">
+    <h2>Jak se daně hokejistů počítají, lidsky</h2>
+    <ol>
+      <li><b>Federální daň</b> zaplatí každý hráč v USA zhruba stejnou (nejvyšší sazba 37 %), v Kanadě je federální sazba 33 %. Rozdíly mezi týmy dělá až to, co přijde navrch.</li>
+      <li><b>Daň státu nebo provincie</b> je hlavní rozdíl: Florida, Texas, Tennessee, Nevada a Washington nemají žádnou, Kalifornie bere 13,3 %, kanadské provincie 15–26 %.</li>
+      <li><b>Jock tax:</b> hráč platí daň i státu, kde zrovna hraje venku. Počítá se podle pracovních dní: sezóna má asi 200 dní (kemp, přípravné zápasy, sezóna), venkovní zápas zabere zhruba 2 dny, takže 88 dní je hráč pracovně jinde než doma.</li>
+      <li><b>Zápočet:</b> kdo bydlí ve státě s daní, tomu domovský stát odečte, co zaplatil jinde. Hráč z Kalifornie tak zaplatí svých 13,3 % ze všeho, ať hraje kdekoli, a venkovní zápasy mu nic neušetří. Hráč z Floridy doma neplatí nic a nemá si co odečíst, takže mu daně z venkovních zápasů přibudou navíc, v průměru kolem 2 % platu.</li>
+      <li><b>Kanada:</b> hráč kanadského týmu zaplatí kanadskou sazbu z celého platu a daně z USA si odečte, takže mu zůstane plná kanadská sazba. Hráče amerického týmu za zápasy v Kanadě Kanada nezdaní (smlouva mezi USA a Kanadou).</li>
+      <li><b>Města:</b> svou daň mají Philadelphia, Pittsburgh, Detroit, Columbus, St. Louis a New York City. Hostující hráči ji platí jen za pár dní, domácím hráčům, kteří ve městě bydlí, přidá 1–3,9 % ročně.</li>
+    </ol>
+    <p class="explain-sum" id="explainExample"></p>
+  </div>
+
+  <div class="calc-sec">
+    <h2>Rychlá kalkulačka</h2>
+    <p class="sub">Vyber tým a napiš hrubý roční plat (v milionech USD) — spočítá se čistý příjem podle stejného modelu jako zbytek stránky. Pro rychlý factcheck při porovnávání.</p>
+    <div class="calc-box">
+      <select class="team-select" id="calcTeam"><option value="">— vyber tým —</option></select>
+      <input type="number" class="calc-input" id="calcGross" placeholder="např. 8.5" step="0.1" min="0">
+    </div>
+    <div class="calc-result" id="calcResult"></div>
+  </div>
+
+  <details>
+    <summary>Metodika a co model ignoruje (rozklikni)</summary>
+    <div class="method-body">
+      <p><b>Federální daň USA:</b> pásma pro rok 2026 (svobodný, standardní odpočet 16 100 USD) + Medicare 1,45 % + dalších 0,9 % nad 200 tis. + sociální pojištění 6,2 % do 184 500 USD.</p>
+      <p><b>Kanada:</b> federální pásma 2026 (nejnižší sazba 14 %, nejvyšší 33 %) přepočtená kurzem 1,38 CAD/USD + nejvyšší sazba provincie. Québec (Montreal) má federální daň nižší o 16,5 %, zato nejvyšší provinční sazbu (25,75 %).</p>
+      <p><b>Sazby států 2026:</b> CA 13,3 % (+ pojištění SDI 1,3 % z celé mzdy pro hráče kalifornských týmů), NY 10,9 %, NJ a DC 10,75 %, MN 9,85 %, MA 5 % + 4 % z příjmu nad 1,08 mil., IL 4,95 %, MO 4,7 %, UT 4,5 %, CO 4,4 %, MI 4,25 %, NC 3,99 %, PA 3,07 %, OH 2,75 %, FL/TX/TN/NV/WA 0 %.</p>
+      <p><b>Realistický model:</b> sezóna 2026-27 má 84 zápasů (42 doma, 42 venku). Venku hraje tým 2× u každého ze 7 divizních soupeřů, 1–2× u 8 týmů zbytku konference (počítáme průměr 1,5) a 1× u každého ze 16 týmů druhé konference. Přidáme 2 venkovní přípravné zápasy, 2 pracovní dny na venkovní zápas a celkem 200 pracovních dní, takže 44 % dní je hráč venku a 56 % doma. Za každý den venku zaplatí tamní stát; když hráč bydlí ve státě s daní, odečte si ji, takže zaplatí vyšší z obou sazeb. Za dny v Kanadě hráč amerického týmu Kanadě nic neplatí, ty dny zdaní jeho domovský stát. Washington D.C. hostující hráče nezdaňuje, Massachusetts po nich chce jen 5 % (příplatek 4 % se týká až příjmu z MA nad 1,08 mil.), Tennessee daň pro sportovce zrušil v roce 2014.</p>
+      <p><b>Městské daně:</b> bereme, že hráči domácího týmu bydlí ve městě (stejně jako Sound of Hockey): Philadelphia 3,735 %, Pittsburgh 3 % (1 % město + 2 % školní daň), Detroit 2,4 %, Columbus 2,5 %, St. Louis 1 %, New York City 3,876 % (jen Rangers, Islanders hrají mimo město). Hostující hráči platí za dny ve městě: Philadelphia 3,425 %, Columbus 2,5 %, Detroit 1,2 %, St. Louis a Pittsburgh 1 %, NYC nic. Pittsburghský 3% poplatek pro hostující sportovce zrušil v září 2025 Nejvyšší soud Pensylvánie. Kdo bydlí na předměstí, zaplatí doma méně.</p>
+      <p><b>Hráči kanadských týmů:</b> bereme je jako daňové rezidenty Kanady. Kanada zdaní celý plat a daně zaplacené v USA si odečtou, takže platí plnou kanadskou sazbu. Výjimky existují: například Auston Matthews je daňovým rezidentem Arizony, takže Kanadě platí jen za dny v Kanadě a z části platu ve formě bonusu jen 15 %.</p>
+      <p><b>Co model neřeší:</b> rozdělení platu na plat a podpisový bonus (bonus se většinou daní jen v místě bydliště, takže hráčům bezdaňových států s velkým bonusem vyjde daň ještě o něco nižší), play-off zápasy, agentské poplatky (3–5 %), kanadské odvody CPP/EI (pár tisíc dolarů), rodinný stav a přesný kalendář konkrétního týmu.</p>
+      <p><b>Seattle od roku 2028:</b> Washington schválil daň 9,9 % z příjmu nad 1 mil. USD platnou od 1. 1. 2028 (může ji ještě zastavit soud). Pak Seattle přestane být daňovým rájem a hostující hráči tam začnou platit daň. Model počítá se stavem pro sezónu 2026-27, tedy Washington 0 %.</p>
+      <p><b>Jednoduchý model:</b> původní výpočet, jako by celý plat zdanil jen stát nebo provincie domovského týmu, bez měst a bez venkovních zápasů. Vychází v něm vyšší rozdíl mezi týmy.</p>
+      <p><b>Práh $6M:</b> kompletně projeté všech 32 týmů (PuckPedia, týmové stránky), takže seznam by měl obsahovat prakticky všechny aktivní smlouvy nad $6M AAV. Výjimky jsou možné u úplně čerstvých trejdů a podpisů. Kde má hráč podepsané prodloužení s vyšším AAV, počítá se s ním (např. Makar, Celebrini, DeBrincat, Marčenko, Batherson, Leonard). Doplněna jsou dohledaná prodloužení nad $6M podepsaná do 17. 12. 2026.</p>
+      <p>Zkratky: <code>CO</code> Colorado · <code>CA</code> Kalifornie · <code>MN</code> Minnesota · <code>IL</code> Illinois · <code>NV</code> Nevada · <code>TX</code> Texas · <code>NJ</code> New Jersey · <code>NY</code> New York · <code>PA</code> Pensylvánie · <code>MA</code> Massachusetts · <code>DC</code> Washington D.C. · <code>FL</code> Florida · <code>UT</code> Utah · <code>MI</code> Michigan · <code>NC</code> Severní Karolína · <code>OH</code> Ohio · <code>MO</code> Missouri · <code>TN</code> Tennessee · <code>WA</code> Washington (stát) · <code>AB</code> Alberta · <code>ON</code> Ontario · <code>MB</code> Manitoba · <code>BC</code> Britská Kolumbie · <code>QC</code> Québec.</p>
+    </div>
+  </details>
+
+  <footer>Data o smlouvách sestavena z veřejných zdrojů (Spotrac / PuckPedia / novinové zprávy) k srpnu–září 2026, výměny a nové smlouvy doplněny k 17. 12. 2026. Daňové sazby k roku 2026, srovnání se Sound of Hockey (srpen 2026). Slouží jako ilustrace, ne jako daňové poradenství.</footer>
+
+</div>
+
+<script>
+// ---- daně podle týmu (sazby 2026) ----
+// rate    = nejvyšší sazba státu/provincie pro hráče, který v něm bydlí
+// vis     = sazba, kterou stát vybere od hostujícího hráče za dny strávené u něj (jock tax); 0 = hosty nezdaňuje
+// cityRes = městská daň pro hráče, který ve městě bydlí (bere se, že hráči domácího týmu bydlí ve městě)
+// cityVis = městská daň pro hostující hráče za dny strávené ve městě
+// sdi     = kalifornské povinné pojištění (1,3 % z celé mzdy, bez stropu)
+const TEAM_INFO = {
+ "Colorado Avalanche":      {kind:'us', rate:0.0440, vis:0.0440, jur:"CO", group:"flat"},
+ "San Jose Sharks":         {kind:'us', rate:0.1330, vis:0.1330, sdi:0.013, jur:"CA", group:"prog"},
+ "Anaheim Ducks":           {kind:'us', rate:0.1330, vis:0.1330, sdi:0.013, jur:"CA", group:"prog"},
+ "Los Angeles Kings":       {kind:'us', rate:0.1330, vis:0.1330, sdi:0.013, jur:"CA", group:"prog"},
+ "Minnesota Wild":          {kind:'us', rate:0.0985, vis:0.0985, jur:"MN", group:"prog"},
+ "Chicago Blackhawks":      {kind:'us', rate:0.0495, vis:0.0495, jur:"IL", group:"flat"},
+ "Edmonton Oilers":         {kind:'ca', rate:0.15,   jur:"AB", group:"ca"},
+ "Calgary Flames":          {kind:'ca', rate:0.15,   jur:"AB", group:"ca"},
+ "Vegas Golden Knights":    {kind:'us', rate:0.0,    vis:0.0,    jur:"NV", group:"zero"},
+ "Toronto Maple Leafs":     {kind:'ca', rate:0.2053, jur:"ON", group:"ca"},
+ "Ottawa Senators":         {kind:'ca', rate:0.2053, jur:"ON", group:"ca"},
+ "Winnipeg Jets":           {kind:'ca', rate:0.174,  jur:"MB", group:"ca"},
+ "Dallas Stars":            {kind:'us', rate:0.0,    vis:0.0,    jur:"TX", group:"zero"},
+ "New Jersey Devils":       {kind:'us', rate:0.1075, vis:0.1075, jur:"NJ", group:"prog"},
+ "Vancouver Canucks":       {kind:'ca', rate:0.205,  jur:"BC", group:"ca"},
+ "New York Rangers":        {kind:'us', rate:0.109,  vis:0.109,  cityRes:0.03876, cityVis:0, jur:"NY", group:"prog"},
+ "New York Islanders":      {kind:'us', rate:0.109,  vis:0.109,  jur:"NY", group:"prog"},
+ "Buffalo Sabres":          {kind:'us', rate:0.109,  vis:0.109,  jur:"NY", group:"prog"},
+ "Pittsburgh Penguins":     {kind:'us', rate:0.0307, vis:0.0307, cityRes:0.03,    cityVis:0.01,    jur:"PA", group:"flat"},
+ "Philadelphia Flyers":     {kind:'us', rate:0.0307, vis:0.0307, cityRes:0.03735, cityVis:0.03425, jur:"PA", group:"flat"},
+ "Boston Bruins":           {kind:'us', rate:0.09,   vis:0.05,   jur:"MA", group:"prog"},
+ "Washington Capitals":     {kind:'us', rate:0.1075, vis:0.0,    jur:"DC", group:"prog"},
+ "Florida Panthers":        {kind:'us', rate:0.0,    vis:0.0,    jur:"FL", group:"zero"},
+ "Tampa Bay Lightning":     {kind:'us', rate:0.0,    vis:0.0,    jur:"FL", group:"zero"},
+ "Utah Mammoth":            {kind:'us', rate:0.045,  vis:0.045,  jur:"UT", group:"flat"},
+ "Montreal Canadiens":      {kind:'ca', rate:0.2575, jur:"QC", group:"ca"},
+ "Nashville Predators":     {kind:'us', rate:0.0,    vis:0.0,    jur:"TN", group:"zero"},
+ "Columbus Blue Jackets":   {kind:'us', rate:0.0275, vis:0.0275, cityRes:0.025, cityVis:0.025, jur:"OH", group:"flat"},
+ "Detroit Red Wings":       {kind:'us', rate:0.0425, vis:0.0425, cityRes:0.024, cityVis:0.012, jur:"MI", group:"flat"},
+ "Carolina Hurricanes":     {kind:'us', rate:0.0399, vis:0.0399, jur:"NC", group:"flat"},
+ "St. Louis Blues":         {kind:'us', rate:0.0470, vis:0.0470, cityRes:0.01, cityVis:0.01, jur:"MO", group:"flat"},
+ "Seattle Kraken":          {kind:'us', rate:0.0,    vis:0.0,    jur:"WA", group:"zero"},
+};
+
+// ---- divize/konference ----
+const DIVISIONS = {
+  Atlantic: ["Boston Bruins","Buffalo Sabres","Detroit Red Wings","Florida Panthers",
+             "Montreal Canadiens","Ottawa Senators","Tampa Bay Lightning","Toronto Maple Leafs"],
+  Metropolitan: ["Carolina Hurricanes","Columbus Blue Jackets","New Jersey Devils","New York Islanders",
+                 "New York Rangers","Philadelphia Flyers","Pittsburgh Penguins","Washington Capitals"],
+  Central: ["Chicago Blackhawks","Colorado Avalanche","Dallas Stars","Minnesota Wild",
+            "Nashville Predators","St. Louis Blues","Utah Mammoth","Winnipeg Jets"],
+  Pacific: ["Anaheim Ducks","Calgary Flames","Edmonton Oilers","Los Angeles Kings",
+            "San Jose Sharks","Seattle Kraken","Vancouver Canucks","Vegas Golden Knights"],
+};
+const CONFERENCES = {
+  Eastern: [...DIVISIONS.Atlantic, ...DIVISIONS.Metropolitan],
+  Western: [...DIVISIONS.Central, ...DIVISIONS.Pacific],
+};
+const teamDivision = {}, teamConference = {};
+for(const [d,teams] of Object.entries(DIVISIONS)) teams.forEach(t=>teamDivision[t]=d);
+for(const [c,teams] of Object.entries(CONFERENCES)) teams.forEach(t=>teamConference[t]=c);
+
+// Rozpis 2026-27 (84 zápasů): venku 2x proti každému z 7 divizních soupeřů, v průměru 1,5x proti 8 týmům
+// zbytku konference, 1x proti každému ze 16 týmů druhé konference = 42 venkovních zápasů (+2 venkovní přípravné).
+// Pracovní dny (duty days): 200 za sezónu, 2 dny na venkovní zápas → 88 dní venku (44 %), 112 doma (56 %).
+const DUTY_DAYS = 200, DAYS_PER_ROAD_GAME = 2, ROAD_GAMES_TOTAL = 44, ROAD_GAMES_REG = 42;
+const ROAD_SCALE = ROAD_GAMES_TOTAL/ROAD_GAMES_REG;
+const GAME_SHARE = DAYS_PER_ROAD_GAME/DUTY_DAYS;
+const HOME_W = 1 - ROAD_GAMES_TOTAL*GAME_SHARE;
+
+function dutyDayWeights(team){
+  const w = {};
+  const homeDiv = teamDivision[team], homeConf = teamConference[team];
+  DIVISIONS[homeDiv].forEach(t=>{ if(t!==team) w[t]=2*ROAD_SCALE*GAME_SHARE; });
+  CONFERENCES[homeConf].forEach(t=>{ if(t!==team && teamDivision[t]!==homeDiv) w[t]=1.5*ROAD_SCALE*GAME_SHARE; });
+  const otherConf = homeConf==='Eastern' ? 'Western' : 'Eastern';
+  CONFERENCES[otherConf].forEach(t=>{ w[t]=1*ROAD_SCALE*GAME_SHARE; });
+  w[team] = HOME_W;
+  return w;
+}
+// Massachusetts: 5 % + 4% příplatek z části příjmu nad ~1,08 mil. USD
+function homeStateRate(team, g){
+  const i = TEAM_INFO[team];
+  if(i.jur==='MA'){ const thr=1083150; return g>thr ? 0.05+0.04*(g-thr)/g : 0.05; }
+  return i.rate;
+}
+// Realistický odhad státní + městské daně (a kalif. SDI) pro hráče amerického týmu, jako podíl z celého platu.
+//  - doma platí svou sazbu
+//  - venku v jiném státě zaplatí tamní sazbu, domovský stát mu ji odečte (zápočet) - celkem tedy vyšší z obou
+//  - venku v Kanadě nic (smlouva USA-Kanada), ty dny zdaní jen domovský stát
+//  - bezdaňový stát nemá co odečítat, takže hráč platí všechny venkovní daně navíc
+function realisticLocalRate(team, g){
+  const i = TEAM_INFO[team], w = dutyDayWeights(team);
+  const h = homeStateRate(team, g);
+  const cr = i.cityRes || 0;
+  let st = 0, city = cr;
+  for(const t in w){
+    const share = w[t];
+    if(t===team){ st += share*h; continue; }
+    const o = TEAM_INFO[t];
+    if(o.kind==='ca'){ st += share*h; continue; }
+    st += share*Math.max(o.vis, h);
+    city += share*Math.max(0, (o.cityVis||0) - cr);
+  }
+  return {state:st, city:city, sdi:(i.sdi||0), total: st+city+(i.sdi||0)};
+}
+
+let rateMode = 'dutyday'; // 'home' = jednoduchý (jen domácí sazba), 'dutyday' = realistický
+
+
+// ---- hráči (jméno, tým, AAV v USD) ----
+const players = [
+  ["Cale Makar","Colorado Avalanche",20.40e6],
+  ["Macklin Celebrini","San Jose Sharks",18.80e6],
+  ["Leo Carlsson","Anaheim Ducks",18.00e6],
+  ["Kirill Kaprizov","Minnesota Wild",17.00e6],
+  ["Connor Bedard","Chicago Blackhawks",15.00e6],
+  ["Leon Draisaitl","Edmonton Oilers",14.00e6],
+  ["Jack Eichel","Vegas Golden Knights",13.50e6],
+  ["Auston Matthews","Toronto Maple Leafs",13.25e6],
+  ["Nathan MacKinnon","Colorado Avalanche",12.604e6],
+  ["Connor McDavid","Edmonton Oilers",12.50e6],
+  ["Bowen Byram","Chicago Blackhawks",12.50e6],
+  ["Jason Robertson","Dallas Stars",12.00e6],
+  ["Kyle Connor","Winnipeg Jets",12.00e6],
+  ["Mitch Marner","Vegas Golden Knights",12.00e6],
+  ["Mikko Rantanen","Dallas Stars",12.00e6],
+  ["Nico Hischier","New Jersey Devils",11.70e6],
+  ["Elias Pettersson","Vancouver Canucks",11.60e6],
+  ["Igor Shesterkin","New York Rangers",11.568e6],
+  ["Erik Karlsson","Pittsburgh Penguins",10.00e6],
+  ["Martin Necas","Colorado Avalanche",11.50e6],
+  ["William Nylander","Toronto Maple Leafs",11.50e6],
+  ["David Pastrnak","Boston Bruins",11.25e6],
+  ["Rasmus Dahlin","Buffalo Sabres",11.00e6],
+  ["Drew Doughty","Los Angeles Kings",11.00e6],
+  ["Artemi Panarin","Los Angeles Kings",11.00e6],
+  ["Pavel Dorofeyev","New York Rangers",11.00e6],
+  ["Adrian Kempe","Los Angeles Kings",10.625e6],
+  ["Thomas Harley","Dallas Stars",10.5875e6],
+  ["Alex Tuch","Washington Capitals",10.50e6],
+  ["Evan Bouchard","Edmonton Oilers",10.50e6],
+  ["Jonathan Huberdeau","Calgary Flames",10.50e6],
+  ["Aleksander Barkov","Florida Panthers",10.00e6],
+  ["Logan Cooley","Utah Mammoth",10.00e6],
+  ["Tyler Seguin","Dallas Stars",9.85e6],
+  ["Sebastian Aho","Carolina Hurricanes",9.75e6],
+  ["Zachary Werenski","Columbus Blue Jackets",9.583333e6],
+  ["Noah Dobson","Montreal Canadiens",9.50e6],
+  ["Adam Fox","New York Rangers",9.50e6],
+  ["Seth Jones","Florida Panthers",7.00e6],
+  ["Nikita Kucherov","Tampa Bay Lightning",9.50e6],
+  ["Charlie McAvoy","Boston Bruins",9.50e6],
+  ["Brayden Point","Tampa Bay Lightning",9.50e6],
+  ["Mark Stone","Vegas Golden Knights",9.50e6],
+  ["Matthew Tkachuk","Florida Panthers",9.50e6],
+  ["Andrei Vasilevskiy","Tampa Bay Lightning",9.50e6],
+  ["Darnell Nurse","San Jose Sharks",9.25e6],
+  ["Mathew Barzal","New York Islanders",9.15e6],
+  ["Trevor Zegras","Philadelphia Flyers",9.125e6],
+  ["Roman Josi","Nashville Predators",9.059e6],
+  ["Jakob Chychrun","Washington Capitals",9.00e6],
+  ["Jake Guentzel","Tampa Bay Lightning",9.00e6],
+  ["Dougie Hamilton","New Jersey Devils",9.00e6],
+  ["Luke Hughes","New Jersey Devils",9.00e6],
+  ["Jackson Lacombe","Anaheim Ducks",9.00e6],
+  ["Lane Hutson","Montreal Canadiens",8.85e6],
+  ["Timo Meier","New Jersey Devils",8.80e6],
+  ["Alex Pietrangelo","Vegas Golden Knights",8.80e6],
+  ["Travis Konecny","Philadelphia Flyers",8.75e6],
+  ["Sidney Crosby","Pittsburgh Penguins",8.70e6],
+  ["Dylan Larkin","Montreal Canadiens",8.70e6],
+  ["Moritz Seider","Detroit Red Wings",8.55e6],
+  ["Simon Edvinsson","Detroit Red Wings",9.50e6],
+  ["Cutter Gauthier","Anaheim Ducks",13.50e6],
+  ["Drake Batherson","Ottawa Senators",10.75e6],
+  ["Ryan Leonard","Washington Capitals",10.50e6],
+  ["Luke Evangelista","New Jersey Devils",7.25e6],
+  ["Fraser Minten","Boston Bruins",7.20e6],
+  ["Tristan Luneau","Anaheim Ducks",7.20e6],
+  ["William Karlsson","Vegas Golden Knights",6.75e6],
+  ["Noah Östlund","Buffalo Sabres",6.60e6],
+  ["Justin Sourdif","Washington Capitals",6.35e6],
+  ["Adam Fantilli","Columbus Blue Jackets",13.75e6],
+  ["Kirill Marchenko","Toronto Maple Leafs",12.50e6],
+  ["John Carlson","Tampa Bay Lightning",8.50e6],
+  ["Darren Raddysh","Toronto Maple Leafs",8.50e6],
+  ["Ivan Provorov","Columbus Blue Jackets",8.50e6],
+  ["Mikhail Sergachev","Utah Mammoth",8.50e6],
+  ["Brock Faber","Minnesota Wild",8.50e6],
+  ["Rasmus Andersson","Vegas Golden Knights",8.50e6],
+  ["Thatcher Demko","Vancouver Canucks",8.50e6],
+  ["Connor Hellebuyck","New Jersey Devils",8.50e6],
+  ["Miro Heiskanen","Dallas Stars",8.45e6],
+  ["Owen Power","Buffalo Sabres",8.35e6],
+  ["Jake Oettinger","Dallas Stars",8.25e6],
+  ["Jeremy Swayman","Boston Bruins",8.25e6],
+  ["Linus Ullmark","Ottawa Senators",8.25e6],
+  ["Ilya Sorokin","New York Islanders",8.25e6],
+  ["Jacob Trouba","San Jose Sharks",8.25e6],
+  ["Jake Sanderson","Ottawa Senators",8.05e6],
+  ["Jack Hughes","New Jersey Devils",8.00e6],
+  ["Victor Hedman","Tampa Bay Lightning",8.00e6],
+  ["Thomas Chabot","Ottawa Senators",8.00e6],
+  ["Philip Broberg","St. Louis Blues",8.00e6],
+  ["Juuse Saros","Nashville Predators",7.74e6],
+  ["Dustin Wolf","Calgary Flames",7.50e6],
+  ["Sergei Bobrovsky","Toronto Maple Leafs",7.00e6],
+  ["Tyson Foerster","Philadelphia Flyers",7.10e6],
+  ["Pavel Mintyukov","Anaheim Ducks",7.20e6],
+  ["Lukas Dostal","Anaheim Ducks",6.50e6],
+  ["Elias Lindholm","Boston Bruins",7.75e6],
+  ["John-Jason Peterka","Boston Bruins",7.70e6],
+  ["Hampus Lindholm","Boston Bruins",6.50e6],
+  ["Joshua Norris","Buffalo Sabres",7.95e6],
+  ["Zach Benson","Buffalo Sabres",7.50e6],
+  ["Tage Thompson","Buffalo Sabres",7.142857e6],
+  ["Josh Doan","Buffalo Sabres",6.95e6],
+  ["Nikolaj Ehlers","Carolina Hurricanes",8.50e6],
+  ["Andrei Svechnikov","Carolina Hurricanes",7.75e6],
+  ["Seth Jarvis","Carolina Hurricanes",7.420087e6],
+  ["K'Andre Miller","Carolina Hurricanes",7.50e6],
+  ["Logan Stankoven","Carolina Hurricanes",6.00e6],
+  ["Jaccob Slavin","Carolina Hurricanes",6.396062e6],
+  ["Valeri Nichushkin","Columbus Blue Jackets",6.125e6],
+  ["Charlie Coyle","Columbus Blue Jackets",6.00e6],
+  ["Conor Garland","Columbus Blue Jackets",6.00e6],
+  ["Damon Severson","Columbus Blue Jackets",6.25e6],
+  ["Matt Coronato","Calgary Flames",6.50e6],
+  ["Simon Nemec","Calgary Flames",7.25e6],
+  ["Patrick Kane","Chicago Blackhawks",8.00e6],
+  ["Frank Nazar","Chicago Blackhawks",6.599991e6],
+  ["Brock Nelson","Colorado Avalanche",7.50e6],
+  ["Gabriel Landeskog","Colorado Avalanche",7.00e6],
+  ["Devon Toews","Colorado Avalanche",7.25e6],
+  ["Roope Hintz","Dallas Stars",8.45e6],
+  ["Wyatt Johnston","Dallas Stars",8.40e6],
+  ["Lucas Raymond","Detroit Red Wings",8.075e6],
+  ["Alex DeBrincat","Detroit Red Wings",13.00e6],
+  ["Justin Faulk","Detroit Red Wings",6.50e6],
+  ["Jake Walman","Edmonton Oilers",7.00e6],
+  ["Sam Reinhart","Florida Panthers",8.625e6],
+  ["Brady Tkachuk","Florida Panthers",8.205714e6],
+  ["Sam Bennett","Florida Panthers",8.00e6],
+  ["Carter Verhaeghe","Florida Panthers",7.00e6],
+  ["Aaron Ekblad","Florida Panthers",6.10e6],
+  ["Kevin Fiala","Los Angeles Kings",7.875e6],
+  ["Quinton Byfield","Los Angeles Kings",6.25e6],
+  ["Brandt Clarke","Los Angeles Kings",7.40e6],
+  ["Matt Boldy","Minnesota Wild",7.00e6],
+  ["Quinn Hughes","Minnesota Wild",7.85e6],
+  ["Jared Spurgeon","Minnesota Wild",7.575e6],
+  ["Jonas Brodin","Minnesota Wild",6.00e6],
+  ["Filip Gustavsson","Minnesota Wild",6.80e6],
+  ["Nick Suzuki","Montreal Canadiens",7.875e6],
+  ["Ivan Demidov","Montreal Canadiens",9.15e6],
+  ["Cole Caufield","Montreal Canadiens",7.85e6],
+  ["Juraj Slafkovsky","Montreal Canadiens",7.60e6],
+  ["Mike Matheson","Montreal Canadiens",6.00e6],
+  ["Jesper Bratt","New Jersey Devils",7.875e6],
+  ["Filip Forsberg","Nashville Predators",8.50e6],
+  ["Steven Stamkos","Nashville Predators",8.00e6],
+  ["Brady Skjei","Nashville Predators",7.00e6],
+  ["Bo Horvat","New York Islanders",8.50e6],
+  ["Brayden Schenn","New York Islanders",6.50e6],
+  ["Alexander Romanov","New York Islanders",6.25e6],
+  ["Ryan Pulock","New York Islanders",6.15e6],
+  ["Mika Zibanejad","New York Rangers",8.50e6],
+  ["J.T. Miller","New York Rangers",8.00e6],
+  ["Alexis Lafreniere","New York Rangers",7.45e6],
+  ["Vladislav Gavrikov","New York Rangers",7.00e6],
+  ["Sean Durzi","New York Rangers",6.00e6],
+  ["Tim Stutzle","Ottawa Senators",8.35e6],
+  ["Shane Pinto","Ottawa Senators",7.50e6],
+  ["Dylan Cozens","Ottawa Senators",7.10e6],
+  ["Sean Couturier","Philadelphia Flyers",7.75e6],
+  ["Owen Tippett","Philadelphia Flyers",6.20e6],
+  ["Jamie Drysdale","Philadelphia Flyers",6.50e6],
+  ["Travis Sanheim","Philadelphia Flyers",6.25e6],
+  ["Egor Chinakhov","Pittsburgh Penguins",6.25e6],
+  ["Kris Letang","Pittsburgh Penguins",6.10e6],
+  ["Matthew Beniers","Seattle Kraken",7.142857e6],
+  ["Chandler Stephenson","Seattle Kraken",6.25e6],
+  ["Vince Dunn","Seattle Kraken",7.35e6],
+  ["Brandon Montour","Seattle Kraken",7.142857e6],
+  ["Logan Couture","San Jose Sharks",8.00e6],
+  ["Mason Marchment","San Jose Sharks",6.75e6],
+  ["Tyler Toffoli","San Jose Sharks",6.00e6],
+  ["Alexander Wennberg","San Jose Sharks",6.00e6],
+  ["Dmitry Orlov","San Jose Sharks",6.50e6],
+  ["Robert Thomas","St. Louis Blues",8.125e6],
+  ["Pavel Buchnevich","St. Louis Blues",8.00e6],
+  ["Dylan Holloway","St. Louis Blues",7.75e6],
+  ["Mason McTavish","St. Louis Blues",7.00e6],
+  ["Connor McMichael","St. Louis Blues",6.75e6],
+  ["Torey Krug","St. Louis Blues",6.50e6],
+  ["Colton Parayko","St. Louis Blues",6.50e6],
+  ["Cam Fowler","St. Louis Blues",6.10e6],
+  ["Jordan Binnington","St. Louis Blues",6.00e6],
+  ["Brandon Hagel","Tampa Bay Lightning",6.50e6],
+  ["Anthony Cirelli","Tampa Bay Lightning",6.25e6],
+  ["Janis Jerome Moser","Tampa Bay Lightning",6.75e6],
+  ["Matthew Knies","Columbus Blue Jackets",7.75e6],
+  ["Morgan Rielly","Toronto Maple Leafs",7.50e6],
+  ["Nick Schmaltz","Utah Mammoth",8.00e6],
+  ["Clayton Keller","Utah Mammoth",7.15e6],
+  ["Dylan Guenther","Utah Mammoth",7.142875e6],
+  ["MacKenzie Weegar","Utah Mammoth",6.25e6],
+  ["John Marino","Utah Mammoth",6.75e6],
+  ["Brock Boeser","Vancouver Canucks",7.25e6],
+  ["Filip Hronek","Vancouver Canucks",7.25e6],
+  ["Zeev Buium","Vancouver Canucks",9.38e6],
+  ["Tomas Hertl","Vegas Golden Knights",6.75e6],
+  ["Shea Theodore","Vegas Golden Knights",7.425e6],
+  ["Noah Hanifin","Vegas Golden Knights",7.35e6],
+  ["Adin Hill","Vegas Golden Knights",6.25e6],
+  ["Mark Scheifele","Winnipeg Jets",8.50e6],
+  ["Gabriel Vilardi","Winnipeg Jets",7.50e6],
+  ["Cole Perfetti","Winnipeg Jets",6.00e6],
+  ["Neal Pionk","Winnipeg Jets",7.00e6],
+  ["Josh Morrissey","Winnipeg Jets",6.25e6],
+  ["Pierre-Luc Dubois","Washington Capitals",8.50e6],
+  ["Jordan Kyrou","Washington Capitals",8.125e6],
+  ["Tom Wilson","Washington Capitals",6.54e6],
+  ["Martin Fehervary","Washington Capitals",6.00e6],
+  ["Mikael Granlund","Anaheim Ducks",7.00e6],
+  ["Troy Terry","Anaheim Ducks",7.00e6],
+];
+
+// ---- federální daně ----
+function fedUS(income){ // USA 2026, svobodný, standardní odpočet 16 100
+  const ti = Math.max(0, income-16100);
+  const b=[[0,12400,.10],[12400,50400,.12],[50400,105700,.22],[105700,201775,.24],
+           [201775,256225,.32],[256225,640600,.35],[640600,Infinity,.37]];
+  let t=0;
+  for(const [lo,hi,r] of b){ if(ti>lo) t+=(Math.min(ti,hi)-lo)*r; else break; }
+  return t;
+}
+function medicare(income){ return income*0.0145 + Math.max(0,income-200000)*0.009; }
+function ss(income){ return Math.min(income,184500)*0.062; }
+function fedCA(incomeUSD){ // Kanada 2026 (CAD), přepočet kurzem 1,38
+  const FX = 1.38, c = incomeUSD*FX;
+  const b=[[0,58523,.14],[58523,117045,.205],[117045,181440,.26],[181440,258482,.29],[258482,Infinity,.33]];
+  let t=0;
+  for(const [lo,hi,r] of b){ if(c>lo) t+=(Math.min(c,hi)-lo)*r; else break; }
+  t = Math.max(0, t - 16452*0.14);
+  return t/FX;
+}
+function computeNetMode(team, g, mode){
+  const i = TEAM_INFO[team];
+  if(i.kind==='ca'){
+    // hráč kanadského týmu: Kanada zdaní celý příjem; daně zaplacené v USA za venkovní zápasy si odečte
+    const ab = i.jur==='QC' ? 0.165 : 0;
+    const tax = fedCA(g)*(1-ab) + g*i.rate;
+    return {net:g-tax, eff:tax/g*100};
+  }
+  const local = mode==='dutyday' ? realisticLocalRate(team,g).total : i.rate;
+  const tax = fedUS(g)+medicare(g)+ss(g)+g*local;
+  return {net:g-tax, eff:tax/g*100};
+}
+function computeNet(team, aav){
+  return computeNetMode(team, aav, rateMode);
+}
+
+function buildData(){
+  return players.map(p=>{
+    const [name,team,aav] = p;
+    const info = TEAM_INFO[team];
+    const home = computeNetMode(team,aav,'home');
+    const duty = computeNetMode(team,aav,'dutyday');
+    const active = rateMode==='dutyday' ? duty : home;
+    return {key:name+'|'+team, name, team, aav, jur:info.jur, group:info.group,
+            net:active.net, eff:active.eff,
+            netHome:home.net, effHome:home.eff,
+            netDuty:duty.net, effDuty:duty.eff};
+  });
+}
+let data = buildData();
+
+const fmtP = v => v.toFixed(1).replace('.',',');
+const fmtM = v => (v/1e6).toLocaleString('cs-CZ',{minimumFractionDigits:2,maximumFractionDigits:2});
+const maxAav = Math.max(...data.map(d=>d.aav));
+
+// populate team select
+const teamSelect = document.getElementById('teamSelect');
+[...new Set(players.map(p=>p[1]))].sort().forEach(t=>{
+  const opt = document.createElement('option');
+  opt.value = t; opt.textContent = t;
+  teamSelect.appendChild(opt);
+});
+
+let sortKey='net', filterKey='all', teamKey='all';
+const selected = new Set();
+
+function currentRows(){
+  return data.filter(d => (filterKey==='all' || d.group===filterKey) && (teamKey==='all' || d.team===teamKey));
+}
+
+function renderList(){
+  let rows = currentRows();
+  rows.sort((a,b)=> sortKey==='eff' ? b.eff-a.eff : b[sortKey]-a[sortKey]);
+  const el = document.getElementById('list');
+  el.innerHTML = rows.map(d=>{
+    const netPct = d.net/maxAav*100;
+    const taxPct = (d.aav-d.net)/maxAav*100;
+    const checked = selected.has(d.key) ? 'checked' : '';
+    return `<div class="row">
+      <input type="checkbox" class="cmp-check" data-key="${d.key}" ${checked}>
+      <div class="who"><div class="name">${d.name}</div><div class="team">${d.team} <span class="jur">${d.jur}</span></div></div>
+      <div class="barwrap"><div class="bar"><div class="seg-net" style="width:${netPct}%"></div><div class="seg-tax" style="width:${taxPct}%"></div></div></div>
+      <div class="figs">
+        <div class="f"><div class="v">${fmtM(d.aav)}</div><div class="l">hrubé</div></div>
+        <div class="f"><div class="v" style="color:var(--net)">${fmtM(d.netHome)}</div><div class="l">čisté · jednoduchý</div></div>
+        <div class="f"><div class="v" style="color:var(--duty)">${fmtM(d.netDuty)}</div><div class="l">čisté · realistický</div></div>
+        <div class="f eff"><div class="v">${d.eff.toFixed(1)}%</div><div class="l">daň (${rateMode==='dutyday'?'real.':'jedn.'})</div></div>
+      </div>
+    </div>`;
+  }).join('');
+  document.getElementById('countNote').textContent = `zobrazeno ${rows.length} z ${data.length} hráčů`;
+  document.querySelectorAll('.cmp-check').forEach(cb=>{
+    cb.addEventListener('change', ()=>{
+      if(cb.checked) selected.add(cb.dataset.key); else selected.delete(cb.dataset.key);
+      renderCompare();
+    });
+  });
+}
+
+function renderCompare(){
+  const tray = document.getElementById('compareTray');
+  const items = data.filter(d=>selected.has(d.key)).sort((a,b)=>b.net-a.net);
+  if(items.length===0){ tray.classList.remove('show'); return; }
+  tray.classList.add('show');
+  document.getElementById('compareRows').innerHTML = items.map(d=>`
+    <div class="compare-row">
+      <div><div class="cr-name">${d.name}</div><div class="cr-team">${d.team} · ${d.jur}</div></div>
+      <div class="cr-val">${fmtM(d.aav)} M<br><span style="font-size:10px;color:var(--text3)">hrubé</span></div>
+      <div class="cr-val cr-net">${fmtM(d.netHome)} M<br><span style="font-size:10px;color:var(--text3)">čisté · jednoduchý</span></div>
+      <div class="cr-val cr-duty">${fmtM(d.netDuty)} M<br><span style="font-size:10px;color:var(--text3)">čisté · realistický</span></div>
+      <div class="cr-val">${d.eff.toFixed(1)}%<br><span style="font-size:10px;color:var(--text3)">daň (${rateMode==='dutyday'?'real.':'jedn.'})</span></div>
+      <button class="cr-x" data-key="${d.key}" title="odebrat">×</button>
+    </div>`).join('');
+  const deltaEl = document.getElementById('compareDelta');
+  if(items.length===2){
+    const [hi,lo] = items[0].aav>=items[1].aav ? items : [items[1],items[0]];
+    deltaEl.innerHTML = `${hi.name.split(' ').pop()} bere o ${fmtM(hi.aav-lo.aav)} M víc hrubého.<br>
+      Jednoduchý model: čistého mu zbyde o ${fmtM(hi.netHome-lo.netHome)} M víc.<br>
+      Realistický model: čistého mu zbyde o ${fmtM(hi.netDuty-lo.netDuty)} M víc.`;
+  } else if(items.length>2){
+    const maxNetH = [...items].sort((a,b)=>b.netHome-a.netHome)[0];
+    const minNetH = [...items].sort((a,b)=>a.netHome-b.netHome)[0];
+    const maxNetD = [...items].sort((a,b)=>b.netDuty-a.netDuty)[0];
+    const minNetD = [...items].sort((a,b)=>a.netDuty-b.netDuty)[0];
+    deltaEl.innerHTML = `Rozpětí v čistém (jednoduchý model): ${fmtM(maxNetH.netHome-minNetH.netHome)} M (${maxNetH.name} vs ${minNetH.name}).<br>
+      Rozpětí v čistém (realistický model): ${fmtM(maxNetD.netDuty-minNetD.netDuty)} M (${maxNetD.name} vs ${minNetD.name}).`;
+  } else {
+    deltaEl.textContent = '';
+  }
+  document.querySelectorAll('.cr-x').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      selected.delete(btn.dataset.key);
+      renderCompare();
+      renderList();
+    });
+  });
+}
+
+document.getElementById('compareClear').addEventListener('click', ()=>{
+  selected.clear();
+  renderCompare();
+  renderList();
+});
+
+function renderHero(){
+  let pairs=[];
+  for(let i=0;i<data.length;i++) for(let j=i+1;j<data.length;j++){
+    const a=data[i], b=data[j];
+    const gDiff = Math.abs(a.aav-b.aav);
+    const nDiff = Math.abs(a.net-b.net);
+    if(gDiff>1.5e6 && nDiff<0.2e6) pairs.push({a,b,gDiff,nDiff});
+  }
+  pairs.sort((x,y)=>y.gDiff-x.gDiff);
+  const top3 = pairs.slice(0,3);
+  document.getElementById('hero').innerHTML = top3.map(pr=>{
+    const hi = pr.a.aav>pr.b.aav?pr.a:pr.b;
+    const lo = pr.a.aav>pr.b.aav?pr.b:pr.a;
+    return `<div class="pair-card">
+      <div class="pair-row">
+        <div class="pair-name">${hi.name}<span>${hi.team} · ${hi.jur}</span></div>
+        <div style="text-align:right"><div class="pair-net">${fmtM(hi.net)} M</div><div class="pair-gross">z ${fmtM(hi.aav)} M hrubého</div></div>
+      </div>
+      <div class="pair-row">
+        <div class="pair-name">${lo.name}<span>${lo.team} · ${lo.jur}</span></div>
+        <div style="text-align:right"><div class="pair-net">${fmtM(lo.net)} M</div><div class="pair-gross">z ${fmtM(lo.aav)} M hrubého</div></div>
+      </div>
+      <div class="pair-delta">${hi.name.split(' ').pop()} bere o ${fmtM(hi.aav-lo.aav)} M víc, čistého mu zbyde jen o ${fmtM(hi.net-lo.net)} M navíc.</div>
+    </div>`;
+  }).join('');
+}
+
+function renderPairs(){
+  let pairs=[];
+  for(let i=0;i<data.length;i++) for(let j=i+1;j<data.length;j++){
+    const a=data[i], b=data[j];
+    const gDiff = Math.abs(a.aav-b.aav);
+    const nDiff = Math.abs(a.net-b.net);
+    if(gDiff>1.5e6 && nDiff<0.4e6) pairs.push({a,b,gDiff,nDiff});
+  }
+  pairs.sort((x,y)=>y.gDiff-x.gDiff);
+  const el = document.getElementById('pairsList');
+  el.innerHTML = pairs.slice(0,20).map(pr=>{
+    const hi = pr.a.aav>pr.b.aav?pr.a:pr.b;
+    const lo = pr.a.aav>pr.b.aav?pr.b:pr.a;
+    return `<div class="prow">
+      <div class="side"><b>${hi.name}</b> (${hi.jur}) — ${fmtM(hi.aav)} M hrubého → ${fmtM(hi.net)} M čistého</div>
+      <div class="mid">rozdíl v čistém jen ${fmtM(pr.nDiff)} M</div>
+      <div class="side"><b>${lo.name}</b> (${lo.jur}) — ${fmtM(lo.aav)} M hrubého → ${fmtM(lo.net)} M čistého</div>
+    </div>`;
+  }).join('');
+}
+
+function renderReversePairs(){
+  let pairs=[];
+  for(let i=0;i<data.length;i++) for(let j=i+1;j<data.length;j++){
+    const a=data[i], b=data[j];
+    const gDiff = Math.abs(a.aav-b.aav);
+    const nDiff = Math.abs(a.net-b.net);
+    if(gDiff<0.3e6 && nDiff>0.7e6) pairs.push({a,b,gDiff,nDiff});
+  }
+  pairs.sort((x,y)=>y.nDiff-x.nDiff);
+  const el = document.getElementById('reversePairsList');
+  el.innerHTML = pairs.slice(0,20).map(pr=>{
+    const hi = pr.a.net>pr.b.net?pr.a:pr.b;
+    const lo = pr.a.net>pr.b.net?pr.b:pr.a;
+    return `<div class="prow">
+      <div class="side"><b>${hi.name}</b> (${hi.jur}) — stejné ${fmtM(hi.aav)} M hrubého → ${fmtM(hi.net)} M čistého</div>
+      <div class="mid">rozdíl v čistém ${fmtM(pr.nDiff)} M</div>
+      <div class="side"><b>${lo.name}</b> (${lo.jur}) — stejné ${fmtM(lo.aav)} M hrubého → ${fmtM(lo.net)} M čistého</div>
+    </div>`;
+  }).join('');
+}
+
+// ---- kolik z celeho stropu zustane cisteho, podle tymu ----
+const CAP_2627 = 104_000_000;
+const CAP_2728 = 113_500_000;
+function requiredGross(team, targetNet){
+  let lo=0, hi=1_000_000_000;
+  for(let i=0;i<60;i++){
+    const mid=(lo+hi)/2;
+    if(computeNetMode(team, mid, rateMode).net<targetNet) lo=mid; else hi=mid;
+  }
+  return (lo+hi)/2;
+}
+function buildTeamsData(){
+  const raw = Object.keys(TEAM_INFO).map(name=>{
+    const info = TEAM_INFO[name];
+    const r26 = computeNetMode(name, CAP_2627, rateMode);
+    const r27 = computeNetMode(name, CAP_2728, rateMode);
+    return {name, jur:info.jur, net26:r26.net, net27:r27.net, pct:r26.net/CAP_2627*100};
+  });
+  const bn26 = Math.max(...raw.map(t=>t.net26));
+  const bn27 = Math.max(...raw.map(t=>t.net27));
+  return raw.map(t=>({...t, reqCap26: requiredGross(t.name, bn26), reqCap27: requiredGross(t.name, bn27)}));
+}
+let teamsData = buildTeamsData();
+let tsortKey='pct';
+function renderTeams(){
+  const rows=[...teamsData].sort((a,b)=> tsortKey==='az' ? a.name.localeCompare(b.name) : b[tsortKey]-a[tsortKey]);
+  const el=document.getElementById('teamsBody');
+  el.innerHTML = rows.map(t=>`<tr>
+      <td>${t.name}</td>
+      <td>${t.jur}</td>
+      <td class="net-val">${fmtM(t.net26)} M</td>
+      <td class="net-val">${fmtM(t.net27)} M</td>
+      <td class="net-val">${t.pct.toFixed(1)}%</td>
+      <td>${fmtM(t.reqCap26)} M</td>
+      <td>${fmtM(t.reqCap27)} M</td>
+    </tr>`).join('');
+}
+document.querySelectorAll('.chip.tsort').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.chip.tsort').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    tsortKey = btn.dataset.tsort;
+    renderTeams();
+  });
+});
+
+document.querySelectorAll('.chip.sort').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.chip.sort').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    sortKey = btn.dataset.sort;
+    renderList();
+  });
+});
+document.querySelectorAll('.chip.filter').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.chip.filter').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    filterKey = btn.dataset.filter;
+    renderList();
+  });
+});
+teamSelect.addEventListener('change', ()=>{
+  teamKey = teamSelect.value;
+  renderList();
+});
+
+// ---- rychlá kalkulačka ----
+const calcTeamSelect = document.getElementById('calcTeam');
+Object.keys(TEAM_INFO).sort().forEach(t=>{
+  const opt = document.createElement('option');
+  opt.value = t; opt.textContent = t;
+  calcTeamSelect.appendChild(opt);
+});
+const calcGrossInput = document.getElementById('calcGross');
+function renderCalc(){
+  const el = document.getElementById('calcResult');
+  const team = calcTeamSelect.value;
+  const grossM = parseFloat(calcGrossInput.value);
+  if(!team || !grossM || grossM<=0){
+    el.innerHTML = '<p class="calc-hint">Vyber tým a zadej hrubý plat, výsledek se dopočítá hned.</p>';
+    return;
+  }
+  const gross = grossM*1e6;
+  const info = TEAM_INFO[team];
+  const rr = computeNetMode(team, gross, 'dutyday');
+  const rs = computeNetMode(team, gross, 'home');
+  el.innerHTML = `<div class="calc-out">
+      <div class="calc-out-item"><div class="v">${fmtM(gross)} M</div><div class="l">hrubé (${info.jur})</div></div>
+      <div class="calc-out-item"><div class="v" style="color:var(--duty)">${fmtM(rr.net)} M</div><div class="l">čisté · realistický (daň ${fmtP(rr.eff)} %)</div></div>
+      <div class="calc-out-item"><div class="v" style="color:var(--net)">${fmtM(rs.net)} M</div><div class="l">čisté · jednoduchý (daň ${fmtP(rs.eff)} %)</div></div>
+    </div>`;
+}
+calcTeamSelect.addEventListener('change', renderCalc);
+calcGrossInput.addEventListener('input', renderCalc);
+
+// ---- vysvětlivka: příklad 10 mil. USD ----
+function renderExplainExample(){
+  const g=10e6, ex=[['Dallas Stars','Dallas'],['Los Angeles Kings','Los Angeles'],['Toronto Maple Leafs','Toronto']];
+  const parts = ex.map(([t,n])=>{ const r=computeNetMode(t,g,'dutyday'); return `${n} ${fmtM(r.net)} M (daň ${fmtP(r.eff)} %)`; });
+  const all = Object.keys(TEAM_INFO).map(t=>({t, s:computeNetMode(t,g,'home').eff, r:computeNetMode(t,g,'dutyday').eff}));
+  const spanS = Math.max(...all.map(x=>x.s))-Math.min(...all.map(x=>x.s));
+  const spanR = Math.max(...all.map(x=>x.r))-Math.min(...all.map(x=>x.r));
+  document.getElementById('explainExample').innerHTML =
+    `<b>Příklad, plat 10 mil. USD:</b> čistého zůstane ${parts.join(', ')}. ` +
+    `Rozdíl mezi nejlepším a nejhorším týmem je v realistickém modelu <b>${fmtP(spanR)} procentního bodu</b>, v jednoduchém ${fmtP(spanS)}. Venkovní zápasy tedy nůžky jen trochu přivřou, hlavně tím, že daňovým rájům přidají asi 2 body.`;
+}
+// ---- kontrola proti Sound of Hockey (plat 10 mil. USD, bez Medicare a soc. pojištění) ----
+const SOH_10M={"Dallas Stars":38.9,"Nashville Predators":39.0,"Seattle Kraken":39.2,"Vegas Golden Knights":39.2,"Tampa Bay Lightning":39.3,"Florida Panthers":39.5,"Colorado Avalanche":41.8,"Carolina Hurricanes":41.8,"Utah Mammoth":42.0,"Chicago Blackhawks":42.3,"Columbus Blue Jackets":43.3,"St. Louis Blues":43.3,"Pittsburgh Penguins":44.1,"Detroit Red Wings":44.6,"Philadelphia Flyers":44.6,"Boston Bruins":46.3,"New York Islanders":47.1,"Minnesota Wild":47.3,"Buffalo Sabres":47.4,"Calgary Flames":47.7,"Edmonton Oilers":47.7,"New Jersey Devils":47.8,"Washington Capitals":48.2,"Winnipeg Jets":50.2,"Los Angeles Kings":50.5,"Anaheim Ducks":50.7,"New York Rangers":50.8,"San Jose Sharks":50.8,"Montreal Canadiens":53.1,"Vancouver Canucks":53.1,"Ottawa Senators":53.2,"Toronto Maple Leafs":53.2};
+function renderSoh(){
+  const g=10e6, fica=(medicare(g)+ss(g))/g*100;
+  const rows=Object.keys(TEAM_INFO).map(t=>{ const i=TEAM_INFO[t]; const r=computeNetMode(t,g,'dutyday').eff; const ours=i.kind==='us'? r-fica : r; return {t, jur:i.jur, ours, soh:SOH_10M[t], d:ours-SOH_10M[t]}; }).sort((a,b)=>a.soh-b.soh);
+  document.getElementById('sohBody').innerHTML = rows.map(x=>`<tr><td>${x.t}</td><td>${x.jur}</td><td>${fmtP(x.ours)} %</td><td>${fmtP(x.soh)} %</td><td class="${Math.abs(x.d)<0.55?'pos':''}">${Math.abs(x.d)<0.05?'0,0':(x.d>0?'+':'')+fmtP(x.d)}</td></tr>`).join('');
+  const mae = rows.reduce((s,x)=>s+Math.abs(x.d),0)/rows.length, mx=Math.max(...rows.map(x=>Math.abs(x.d)));
+  const a=[...rows].sort((p,q)=>p.ours-q.ours).map(x=>x.t), b=rows.map(x=>x.t);
+  let d2=0; a.forEach((t,k)=>{ const dd=k-b.indexOf(t); d2+=dd*dd; }); const rho=1-6*d2/(32*(32*32-1));
+  document.getElementById('sohSummary').innerHTML = `Výsledek: v průměru se lišíme o <b>${fmtP(mae)} procentního bodu</b> (nejvíc o ${fmtP(mx)}) a pořadí týmů je skoro totožné (shoda pořadí ${(rho*100).toFixed(0)} %). Dva nezávislé výpočty tedy dávají stejný obrázek.`;
+}
+
+function rebuildAll(){
+  data = buildData();
+  teamsData = buildTeamsData();
+  renderHero();
+  renderList();
+  renderCompare();
+  renderPairs();
+  renderReversePairs();
+  renderTeams();
+  renderCalc();
+}
+document.querySelectorAll('.chip.ratemode').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.chip.ratemode').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    rateMode = btn.dataset.ratemode;
+    rebuildAll();
+  });
+});
+
+renderHero();
+renderList();
+renderCompare();
+renderPairs();
+renderReversePairs();
+renderTeams();
+renderCalc();
+renderExplainExample();
+renderSoh();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
