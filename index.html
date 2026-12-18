@@ -314,7 +314,7 @@
 
   <div class="teams-sec">
     <h2>Kolik z celého stropu zůstane čistého</h2>
-    <p class="sub">Pro každý tým: kdyby celý jeho stropový budget ($104M pro 26-27 / $113,5M pro 27-28) šel na mzdy zdaněné podle jeho jurisdikce, kolik by z toho reálně zůstalo čistého. Poslední dva sloupce ukazují opak — jak velký nominální strop by daný tým potřeboval, aby v čistém dohnal nejvýhodnější jurisdikci (bezdaňové státy) při stejném reálném stropu.</p>
+    <p class="sub">Pro každý tým: kdyby celý jeho stropový budget ($104M pro 26-27 / $113,5M pro 27-28) šel na mzdy (rozdělené mezi 23 hráčů podle typického rozložení výplat, daně počítané každému zvlášť) zdaněné podle jeho jurisdikce, kolik by z toho reálně zůstalo čistého. Poslední dva sloupce ukazují opak — jak velký nominální strop by daný tým potřeboval, aby v čistém dohnal nejvýhodnější jurisdikci (bezdaňové státy) při stejném reálném stropu.</p>
     <div class="teams-controls">
       <span class="ctrl-label">řadit podle</span>
       <button class="chip tsort active" data-tsort="pct">nejvíc čistého (%)</button>
@@ -936,20 +936,24 @@ function renderReversePairs(){
 // ---- kolik z celeho stropu zustane cisteho, podle tymu ----
 const CAP_2627 = 104_000_000;
 const CAP_2728 = 113_500_000;
+// Strop se nevyplácí jednomu člověku: rozdělíme ho mezi 23 hráčů podle typického rozložení výplat v NHL
+// (nejdražší hráč ~13 % stropu, nejlevnější ~0,9 %) a daně spočítáme každému zvlášť.
+const ROSTER_SHARES = (()=>{ const s=[12.5,9.5,8,7,6.5,6,5.5,5,4.5,4,3.5,3.2,3,2.7,2.4,2.1,1.8,1.5,1.2,1.0,0.9,0.85,0.8]; const t=s.reduce((a,b)=>a+b,0); return s.map(x=>x/t); })();
+function rosterNet(team, cap){ return ROSTER_SHARES.reduce((sum,s)=>sum+computeNetMode(team, cap*s, rateMode).net, 0); }
 function requiredGross(team, targetNet){
   let lo=0, hi=1_000_000_000;
-  for(let i=0;i<60;i++){
+  for(let i=0;i<50;i++){
     const mid=(lo+hi)/2;
-    if(computeNetMode(team, mid, rateMode).net<targetNet) lo=mid; else hi=mid;
+    if(rosterNet(team, mid)<targetNet) lo=mid; else hi=mid;
   }
   return (lo+hi)/2;
 }
 function buildTeamsData(){
   const raw = Object.keys(TEAM_INFO).map(name=>{
     const info = TEAM_INFO[name];
-    const r26 = computeNetMode(name, CAP_2627, rateMode);
-    const r27 = computeNetMode(name, CAP_2728, rateMode);
-    return {name, jur:info.jur, net26:r26.net, net27:r27.net, pct:r26.net/CAP_2627*100};
+    const n26 = rosterNet(name, CAP_2627);
+    const n27 = rosterNet(name, CAP_2728);
+    return {name, jur:info.jur, net26:n26, net27:n27, pct:n26/CAP_2627*100};
   });
   const bn26 = Math.max(...raw.map(t=>t.net26));
   const bn27 = Math.max(...raw.map(t=>t.net27));
@@ -965,7 +969,7 @@ function renderTeams(){
       <td>${t.jur}</td>
       <td class="net-val">${fmtM(t.net26)} M</td>
       <td class="net-val">${fmtM(t.net27)} M</td>
-      <td class="net-val">${t.pct.toFixed(1)}%</td>
+      <td class="net-val">${fmtP(t.pct)} %</td>
       <td>${fmtM(t.reqCap26)} M</td>
       <td>${fmtM(t.reqCap27)} M</td>
     </tr>`).join('');
