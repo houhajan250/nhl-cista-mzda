@@ -373,7 +373,7 @@
     <div class="method-body">
       <p><b>Federální daň USA:</b> pásma pro rok 2026 (svobodný, standardní odpočet 16 100 USD) + Medicare 1,45 % + dalších 0,9 % nad 200 tis. + sociální pojištění 6,2 % do 184 500 USD.</p>
       <p><b>Kanada:</b> federální pásma 2026 (nejnižší sazba 14 %, nejvyšší 33 %) přepočtená kurzem 1,38 CAD/USD + nejvyšší sazba provincie. Québec (Montreal) má federální daň nižší o 16,5 %, zato nejvyšší provinční sazbu (25,75 %).</p>
-      <p><b>Sazby států 2026:</b> CA 13,3 % (+ pojištění SDI 1,3 % z celé mzdy pro hráče kalifornských týmů), NY 10,9 %, NJ a DC 10,75 %, MN 9,85 %, MA 5 % + 4 % z příjmu nad 1,08 mil., IL 4,95 %, MO 4,7 %, UT 4,5 %, CO 4,4 %, MI 4,25 %, NC 3,99 %, PA 3,07 %, OH 2,75 %, FL/TX/TN/NV/WA 0 %.</p>
+      <p><b>Sazby států 2026:</b> CA 13,3 % (+ pojištění SDI 1,3 % z celé mzdy pro hráče kalifornských týmů), NY 10,3 % (New York u vysokých příjmů uplatní sazbu nejvyššího dosaženého pásma na celý příjem; 10,9 % platí až nad 25 mil., což v NHL nikdo nevydělává), NJ a DC 10,75 %, MN 9,85 %, MA 5 % + 4 % z příjmu nad 1,08 mil., IL 4,95 %, MO 4,7 %, UT 4,5 %, CO 4,4 %, MI 4,25 %, NC 3,99 %, PA 3,07 %, OH 2,75 %, FL/TX/TN/NV/WA 0 %.</p>
       <p><b>Realistický model:</b> sezóna 2026-27 má 84 zápasů (42 doma, 42 venku). Venku hraje tým 2× u každého ze 7 divizních soupeřů, 1–2× u 8 týmů zbytku konference (počítáme průměr 1,5) a 1× u každého ze 16 týmů druhé konference. Přidáme 2 venkovní přípravné zápasy, 2 pracovní dny na venkovní zápas a celkem 200 pracovních dní, takže 44 % dní je hráč venku a 56 % doma. Za každý den venku zaplatí tamní stát; když hráč bydlí ve státě s daní, odečte si ji, takže zaplatí vyšší z obou sazeb. Za dny v Kanadě hráč amerického týmu Kanadě nic neplatí, ty dny zdaní jeho domovský stát. Washington D.C. hostující hráče nezdaňuje, Massachusetts po nich chce jen 5 % (příplatek 4 % se týká až příjmu z MA nad 1,08 mil.), Tennessee daň pro sportovce zrušil v roce 2014.</p>
       <p><b>Městské daně:</b> bereme, že hráči domácího týmu bydlí ve městě (stejně jako Sound of Hockey): Philadelphia 3,735 %, Pittsburgh 3 % (1 % město + 2 % školní daň), Detroit 2,4 %, Columbus 2,5 %, St. Louis 1 %, New York City 3,876 % (jen Rangers, Islanders hrají mimo město). Hostující hráči platí za dny ve městě: Philadelphia 3,425 %, Columbus 2,5 %, Detroit 1,2 %, St. Louis a Pittsburgh 1 %, NYC nic. Pittsburghský 3% poplatek pro hostující sportovce zrušil v září 2025 Nejvyšší soud Pensylvánie. Kdo bydlí na předměstí, zaplatí doma méně.</p>
       <p><b>Hráči kanadských týmů:</b> bereme je jako daňové rezidenty Kanady. Kanada zdaní celý plat a daně zaplacené v USA si odečtou, takže platí plnou kanadskou sazbu. Výjimky existují: například Auston Matthews je daňovým rezidentem Arizony, takže Kanadě platí jen za dny v Kanadě a z části platu ve formě bonusu jen 15 %.</p>
@@ -412,9 +412,9 @@ const TEAM_INFO = {
  "Dallas Stars":            {kind:'us', rate:0.0,    vis:0.0,    jur:"TX", group:"zero"},
  "New Jersey Devils":       {kind:'us', rate:0.1075, vis:0.1075, jur:"NJ", group:"prog"},
  "Vancouver Canucks":       {kind:'ca', rate:0.205,  jur:"BC", group:"ca"},
- "New York Rangers":        {kind:'us', rate:0.109,  vis:0.109,  cityRes:0.03876, cityVis:0, jur:"NY", group:"prog"},
- "New York Islanders":      {kind:'us', rate:0.109,  vis:0.109,  jur:"NY", group:"prog"},
- "Buffalo Sabres":          {kind:'us', rate:0.109,  vis:0.109,  jur:"NY", group:"prog"},
+ "New York Rangers":        {kind:'us', rate:0.103,  vis:0.103,  cityRes:0.03876, cityVis:0, jur:"NY", group:"prog"},
+ "New York Islanders":      {kind:'us', rate:0.103,  vis:0.103,  jur:"NY", group:"prog"},
+ "Buffalo Sabres":          {kind:'us', rate:0.103,  vis:0.103,  jur:"NY", group:"prog"},
  "Pittsburgh Penguins":     {kind:'us', rate:0.0307, vis:0.0307, cityRes:0.03,    cityVis:0.01,    jur:"PA", group:"flat"},
  "Philadelphia Flyers":     {kind:'us', rate:0.0307, vis:0.0307, cityRes:0.03735, cityVis:0.03425, jur:"PA", group:"flat"},
  "Boston Bruins":           {kind:'us', rate:0.09,   vis:0.05,   jur:"MA", group:"prog"},
@@ -468,10 +468,14 @@ function dutyDayWeights(team){
   w[team] = HOME_W;
   return w;
 }
+// New York: u vysokých příjmů se sazba nejvyššího dosaženého pásma uplatní na celý příjem
+// (9,65 % nad ~1,08 mil., 10,3 % nad 5 mil., 10,9 % až nad 25 mil.). Nerezident platí stejnou sazbu z newyorské části.
+function nyRate(g){ return g>25e6 ? 0.109 : g>5e6 ? 0.103 : g>1077550 ? 0.0965 : 0.0685; }
 // Massachusetts: 5 % + 4% příplatek z části příjmu nad ~1,08 mil. USD
 function homeStateRate(team, g){
   const i = TEAM_INFO[team];
   if(i.jur==='MA'){ const thr=1083150; return g>thr ? 0.05+0.04*(g-thr)/g : 0.05; }
+  if(i.jur==='NY') return nyRate(g);
   return i.rate;
 }
 // Realistický odhad státní + městské daně (a kalif. SDI) pro hráče amerického týmu, jako podíl z celého platu.
@@ -489,7 +493,7 @@ function realisticLocalRate(team, g){
     if(t===team){ st += share*h; continue; }
     const o = TEAM_INFO[t];
     if(o.kind==='ca'){ st += share*h; continue; }
-    st += share*Math.max(o.vis, h);
+    st += share*Math.max(o.jur==='NY' ? nyRate(g) : o.vis, h);
     city += share*Math.max(0, (o.cityVis||0) - cr);
   }
   return {state:st, city:city, sdi:(i.sdi||0), total: st+city+(i.sdi||0)};
@@ -744,7 +748,7 @@ function computeNetMode(team, g, mode){
     const tax = fedCA(g)*(1-ab) + g*i.rate;
     return {net:g-tax, eff:tax/g*100};
   }
-  const local = mode==='dutyday' ? realisticLocalRate(team,g).total : i.rate;
+  const local = mode==='dutyday' ? realisticLocalRate(team,g).total : (i.jur==='NY' ? nyRate(g) : i.rate);
   const tax = fedUS(g)+medicare(g)+ss(g)+g*local;
   return {net:g-tax, eff:tax/g*100};
 }
