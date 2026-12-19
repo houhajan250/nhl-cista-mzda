@@ -248,7 +248,7 @@
 
   <p class="eyebrow">NHL, sezóna 2026–27 a nadcházející smlouvy</p>
   <h1>Kolik jim reálně zůstane</h1>
-  <p class="lede">215 smluv od $6M AAV výš, kompletně za všech 32 týmů, přepočtených na <b>odhadovaný čistý příjem</b>. Výchozí je <b>realistický model</b>, který počítá i s daněmi za venkovní zápasy a sedí s nezávislým výpočtem Sound of Hockey. Filtruj podle týmu nebo typu jurisdikce, zaškrtni si pár hráčů a porovnej je vedle sebe.</p>
+  <p class="lede">215 smluv od $6M AAV výš, kompletně za všech 32 týmů, přepočtených na <b>odhadovaný čistý příjem</b>. Výchozí je <b>realistický model</b>, který počítá i s daněmi za venkovní zápasy a sedí s nezávislým výpočtem Sound of Hockey. Filtruj podle týmu, typu jurisdikce nebo pozice, zaškrtni si pár hráčů a porovnej je vedle sebe.</p>
 
   <div class="hero" id="hero"></div>
 
@@ -277,6 +277,14 @@
     <button class="chip filter" data-filter="flat">flat tax</button>
     <button class="chip filter" data-filter="prog">progresivní USA</button>
     <button class="chip filter" data-filter="ca">Kanada</button>
+    <div class="sep"></div>
+    <span class="ctrl-label">pozice</span>
+    <button class="chip pos active" data-pos="all">vše</button>
+    <button class="chip pos" data-pos="F">útočníci</button>
+    <button class="chip pos" data-pos="C">centři</button>
+    <button class="chip pos" data-pos="W">křídla</button>
+    <button class="chip pos" data-pos="D">obránci</button>
+    <button class="chip pos" data-pos="G">brankáři</button>
     <div class="sep"></div>
     <span class="ctrl-label">tým</span>
     <select class="team-select" id="teamSelect"><option value="all">všechny týmy</option></select>
@@ -370,6 +378,7 @@
 
   <details>
     <summary>Metodika a co model ignoruje (rozklikni)</summary>
+    <p><b>Pozice:</b> centr, křídlo, obránce, brankář podle převažující role hráče v posledních sezonách. Levé a pravé křídlo nerozlišujeme: zdroje je uvádějí různě a hráči strany často střídají. U pár hráčů, kteří hrají centra i křídlo (např. Nečas, Zegras, Thompson), jde o naši volbu podle toho, kde nastupují nejčastěji.</p>
     <div class="method-body">
       <p><b>Federální daň USA:</b> pásma pro rok 2026 (svobodný, standardní odpočet 16 100 USD) + Medicare 1,45 % + dalších 0,9 % nad 200 tis. + sociální pojištění 6,2 % do 184 500 USD.</p>
       <p><b>Kanada:</b> federální pásma 2026 (nejnižší sazba 14 %, nejvyšší 33 %) přepočtená kurzem 1,38 CAD/USD + nejvyšší sazba provincie. Québec (Montreal) má federální daň nižší o 16,5 %, zato nejvyšší provinční sazbu (25,75 %).</p>
@@ -756,6 +765,9 @@ function computeNet(team, aav){
   return computeNetMode(team, aav, rateMode);
 }
 
+// Pozice: C = centr, W = křídlo, D = obránce, G = brankář (převažující role hráče)
+const POS = {"Cale Makar": "D", "Bowen Byram": "D", "Erik Karlsson": "D", "Rasmus Dahlin": "D", "Drew Doughty": "D", "Thomas Harley": "D", "Evan Bouchard": "D", "Zachary Werenski": "D", "Noah Dobson": "D", "Adam Fox": "D", "Seth Jones": "D", "Charlie McAvoy": "D", "Darnell Nurse": "D", "Roman Josi": "D", "Jakob Chychrun": "D", "Dougie Hamilton": "D", "Luke Hughes": "D", "Jackson Lacombe": "D", "Lane Hutson": "D", "Alex Pietrangelo": "D", "Moritz Seider": "D", "Simon Edvinsson": "D", "Tristan Luneau": "D", "John Carlson": "D", "Darren Raddysh": "D", "Ivan Provorov": "D", "Mikhail Sergachev": "D", "Brock Faber": "D", "Rasmus Andersson": "D", "Miro Heiskanen": "D", "Owen Power": "D", "Jacob Trouba": "D", "Jake Sanderson": "D", "Victor Hedman": "D", "Thomas Chabot": "D", "Philip Broberg": "D", "Pavel Mintyukov": "D", "Hampus Lindholm": "D", "K'Andre Miller": "D", "Jaccob Slavin": "D", "Damon Severson": "D", "Simon Nemec": "D", "Devon Toews": "D", "Justin Faulk": "D", "Jake Walman": "D", "Aaron Ekblad": "D", "Brandt Clarke": "D", "Quinn Hughes": "D", "Jared Spurgeon": "D", "Jonas Brodin": "D", "Mike Matheson": "D", "Brady Skjei": "D", "Alexander Romanov": "D", "Ryan Pulock": "D", "Vladislav Gavrikov": "D", "Sean Durzi": "D", "Jamie Drysdale": "D", "Travis Sanheim": "D", "Kris Letang": "D", "Vince Dunn": "D", "Brandon Montour": "D", "Dmitry Orlov": "D", "Torey Krug": "D", "Colton Parayko": "D", "Cam Fowler": "D", "Janis Jerome Moser": "D", "Morgan Rielly": "D", "MacKenzie Weegar": "D", "John Marino": "D", "Filip Hronek": "D", "Zeev Buium": "D", "Shea Theodore": "D", "Noah Hanifin": "D", "Neal Pionk": "D", "Josh Morrissey": "D", "Martin Fehervary": "D", "Igor Shesterkin": "G", "Andrei Vasilevskiy": "G", "Thatcher Demko": "G", "Connor Hellebuyck": "G", "Jake Oettinger": "G", "Jeremy Swayman": "G", "Linus Ullmark": "G", "Ilya Sorokin": "G", "Juuse Saros": "G", "Dustin Wolf": "G", "Sergei Bobrovsky": "G", "Lukas Dostal": "G", "Filip Gustavsson": "G", "Jordan Binnington": "G", "Adin Hill": "G", "Macklin Celebrini": "C", "Leo Carlsson": "C", "Connor Bedard": "C", "Leon Draisaitl": "C", "Jack Eichel": "C", "Auston Matthews": "C", "Nathan MacKinnon": "C", "Connor McDavid": "C", "Nico Hischier": "C", "Elias Pettersson": "C", "Martin Necas": "C", "Aleksander Barkov": "C", "Logan Cooley": "C", "Tyler Seguin": "C", "Sebastian Aho": "C", "Brayden Point": "C", "Mathew Barzal": "C", "Trevor Zegras": "C", "Sidney Crosby": "C", "Dylan Larkin": "C", "Fraser Minten": "C", "William Karlsson": "C", "Noah Östlund": "C", "Justin Sourdif": "C", "Adam Fantilli": "C", "Jack Hughes": "C", "Elias Lindholm": "C", "Joshua Norris": "C", "Tage Thompson": "C", "Charlie Coyle": "C", "Frank Nazar": "C", "Brock Nelson": "C", "Roope Hintz": "C", "Wyatt Johnston": "C", "Sam Reinhart": "C", "Sam Bennett": "C", "Quinton Byfield": "C", "Nick Suzuki": "C", "Steven Stamkos": "C", "Bo Horvat": "C", "Brayden Schenn": "C", "Mika Zibanejad": "C", "J.T. Miller": "C", "Tim Stutzle": "C", "Shane Pinto": "C", "Dylan Cozens": "C", "Sean Couturier": "C", "Matthew Beniers": "C", "Chandler Stephenson": "C", "Logan Couture": "C", "Alexander Wennberg": "C", "Robert Thomas": "C", "Mason McTavish": "C", "Connor McMichael": "C", "Anthony Cirelli": "C", "Nick Schmaltz": "C", "Tomas Hertl": "C", "Mark Scheifele": "C", "Pierre-Luc Dubois": "C", "Mikael Granlund": "C", "Kirill Kaprizov": "W", "Jason Robertson": "W", "Kyle Connor": "W", "Mitch Marner": "W", "Mikko Rantanen": "W", "William Nylander": "W", "David Pastrnak": "W", "Artemi Panarin": "W", "Pavel Dorofeyev": "W", "Adrian Kempe": "W", "Alex Tuch": "W", "Jonathan Huberdeau": "W", "Nikita Kucherov": "W", "Mark Stone": "W", "Matthew Tkachuk": "W", "Jake Guentzel": "W", "Timo Meier": "W", "Travis Konecny": "W", "Cutter Gauthier": "W", "Drake Batherson": "W", "Ryan Leonard": "W", "Luke Evangelista": "W", "Kirill Marchenko": "W", "John-Jason Peterka": "W", "Zach Benson": "W", "Josh Doan": "W", "Nikolaj Ehlers": "W", "Andrei Svechnikov": "W", "Seth Jarvis": "W", "Logan Stankoven": "W", "Valeri Nichushkin": "W", "Conor Garland": "W", "Matt Coronato": "W", "Patrick Kane": "W", "Gabriel Landeskog": "W", "Lucas Raymond": "W", "Alex DeBrincat": "W", "Brady Tkachuk": "W", "Carter Verhaeghe": "W", "Kevin Fiala": "W", "Matt Boldy": "W", "Ivan Demidov": "W", "Cole Caufield": "W", "Juraj Slafkovsky": "W", "Jesper Bratt": "W", "Filip Forsberg": "W", "Alexis Lafreniere": "W", "Owen Tippett": "W", "Egor Chinakhov": "W", "Mason Marchment": "W", "Tyler Toffoli": "W", "Pavel Buchnevich": "W", "Dylan Holloway": "W", "Brandon Hagel": "W", "Matthew Knies": "W", "Clayton Keller": "W", "Dylan Guenther": "W", "Brock Boeser": "W", "Gabriel Vilardi": "W", "Cole Perfetti": "W", "Jordan Kyrou": "W", "Tom Wilson": "W", "Troy Terry": "W", "Tyson Foerster": "W"};
+const POS_LABEL = {C:'centr', W:'křídlo', D:'obránce', G:'brankář'};
 function buildData(){
   return players.map(p=>{
     const [name,team,aav] = p;
@@ -763,7 +775,7 @@ function buildData(){
     const home = computeNetMode(team,aav,'home');
     const duty = computeNetMode(team,aav,'dutyday');
     const active = rateMode==='dutyday' ? duty : home;
-    return {key:name+'|'+team, name, team, aav, jur:info.jur, group:info.group,
+    return {key:name+'|'+team, name, team, aav, jur:info.jur, group:info.group, pos:POS[name]||'',
             net:active.net, eff:active.eff,
             netHome:home.net, effHome:home.eff,
             netDuty:duty.net, effDuty:duty.eff};
@@ -783,11 +795,12 @@ const teamSelect = document.getElementById('teamSelect');
   teamSelect.appendChild(opt);
 });
 
-let sortKey='net', filterKey='all', teamKey='all';
+let sortKey='net', filterKey='all', teamKey='all', posKey='all';
 const selected = new Set();
 
 function currentRows(){
-  return data.filter(d => (filterKey==='all' || d.group===filterKey) && (teamKey==='all' || d.team===teamKey));
+  return data.filter(d => (filterKey==='all' || d.group===filterKey) && (teamKey==='all' || d.team===teamKey)
+    && (posKey==='all' || (posKey==='F' ? (d.pos==='C'||d.pos==='W') : d.pos===posKey)));
 }
 
 function renderList(){
@@ -800,7 +813,7 @@ function renderList(){
     const checked = selected.has(d.key) ? 'checked' : '';
     return `<div class="row">
       <input type="checkbox" class="cmp-check" data-key="${d.key}" ${checked}>
-      <div class="who"><div class="name">${d.name}</div><div class="team">${d.team} <span class="jur">${d.jur}</span></div></div>
+      <div class="who"><div class="name">${d.name}</div><div class="team">${POS_LABEL[d.pos]||''} · ${d.team} <span class="jur">${d.jur}</span></div></div>
       <div class="barwrap"><div class="bar"><div class="seg-net" style="width:${netPct}%"></div><div class="seg-tax" style="width:${taxPct}%"></div></div></div>
       <div class="figs">
         <div class="f"><div class="v">${fmtM(d.aav)}</div><div class="l">hrubé</div></div>
@@ -826,7 +839,7 @@ function renderCompare(){
   tray.classList.add('show');
   document.getElementById('compareRows').innerHTML = items.map(d=>`
     <div class="compare-row">
-      <div><div class="cr-name">${d.name}</div><div class="cr-team">${d.team} · ${d.jur}</div></div>
+      <div><div class="cr-name">${d.name}</div><div class="cr-team">${POS_LABEL[d.pos]||''} · ${d.team} · ${d.jur}</div></div>
       <div class="cr-val">${fmtM(d.aav)} M<br><span style="font-size:10px;color:var(--text3)">hrubé</span></div>
       <div class="cr-val cr-net">${fmtM(d.netHome)} M<br><span style="font-size:10px;color:var(--text3)">čisté · jednoduchý</span></div>
       <div class="cr-val cr-duty">${fmtM(d.netDuty)} M<br><span style="font-size:10px;color:var(--text3)">čisté · realistický</span></div>
@@ -886,7 +899,7 @@ function renderHero(){
         <div class="pair-name">${lo.name}<span>${lo.team} · ${lo.jur}</span></div>
         <div style="text-align:right"><div class="pair-net">${fmtM(lo.net)} M</div><div class="pair-gross">z ${fmtM(lo.aav)} M hrubého</div></div>
       </div>
-      <div class="pair-delta">${hi.name.split(' ').pop()} bere o ${fmtM(hi.aav-lo.aav)} M víc, čistého mu zbyde jen o ${fmtM(hi.net-lo.net)} M navíc.</div>
+      <div class="pair-delta">${hi.name.split(' ').pop()} bere o ${fmtM(hi.aav-lo.aav)} M víc, ${hi.net-lo.net>=0.005e6 ? `čistého mu zbyde jen o ${fmtM(hi.net-lo.net)} M navíc.` : `čistého mu ale zbyde o ${fmtM(Math.abs(hi.net-lo.net))} M méně.`}</div>
     </div>`;
   }).join('');
 }
@@ -989,6 +1002,12 @@ document.querySelectorAll('.chip.sort').forEach(btn=>{
     btn.classList.add('active');
     sortKey = btn.dataset.sort;
     renderList();
+  });
+});
+document.querySelectorAll('.chip.pos').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.chip.pos').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active'); posKey = btn.dataset.pos; renderList();
   });
 });
 document.querySelectorAll('.chip.filter').forEach(btn=>{
